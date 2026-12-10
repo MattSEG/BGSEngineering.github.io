@@ -43,7 +43,7 @@ window.BGSHoliday = (() => {
       'M344 92Q292 87 288 50Q285 20 314 28Q347 37 357 78Q358 50 384 28Q414 7 424 42Q430 81 363 92Z'],
       holes:['M152 171H213L228 247H152Z','M63 239H116V253H63Z','M100 313a21 21 0 1 0 42 0a21 21 0 1 0-42 0','M190 315a20 20 0 1 0 40 0a20 20 0 1 0-40 0','M346 94H370V282H346Z','M273 126H443V134H273Z','M346 79Q337 49 310 45Q297 43 302 57Q309 73 346 79Z','M370 79Q402 70 409 48Q409 36 395 47Q378 61 370 79Z']}
   ];
-  let selected=0;
+  let selected=new URLSearchParams(location.search).get('surprise')==='dreidel'?2:0;
   const points=cards.map(spec=>{
     const c=document.createElement('canvas'); c.width=480;c.height=400;
     const k=c.getContext('2d',{willReadFrequently:true});
