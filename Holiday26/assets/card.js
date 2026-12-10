@@ -232,17 +232,80 @@ window.BGSVolume = (() => {
   return {point:(type,i)=>{meshes??=build();const m=meshes[type];return m[(Math.imul(i+1,2654435761)>>>0)%m.length];}};
 })();
 
+
+const cardEase=(a,b,x)=>{const z=Math.max(0,Math.min(1,(x-a)/(b-a)));return z*z*(3-2*z);};
+function cardScene(mode,t){
+  const e=cardEase;
+  if(mode==='ready')return {phase:'ready',time:8,p:1,holiday:0,lift:1,white:1,burst:0,fade:1};
+  if(mode==='still')return {phase:'surprise',time:2.5,p:0,holiday:1,lift:0,white:0,burst:0,fade:1};
+  if(mode==='intro')return {phase:'forming',time:t,p:e(.08,1.32,t),holiday:0,lift:e(1.30,1.63,t),white:e(1.63,1.95,t),burst:0,fade:e(0,.42,t)};
+  const out=e(.01,.48,t), settle=e(.45,1.52,t), returning=e(4.23,5.75,t);
+  return {
+    phase:t<.53?'burst':t<1.32?'resolving':t<3.86?'surprise':'returning', time:t,
+    p:1-e(1.51,2.02,t)+returning,holiday:settle*(1-e(3.78,4.54,t)),
+    lift:1-e(.12,.87,t)+e(5.78,6.28,t),white:1-e(0,.16,t)+e(6.31,6.71,t),
+    burst:out*(1-e(.62,1.55,t)),fade:1
+  };
+}
+
+function cardController(stage,render,setVariant=()=>{}){
+  const pref=matchMedia('(prefers-reduced-motion: reduce)');
+  const trigger=stage.querySelector('[data-logo-trigger]');
+  const prompt=stage.querySelector('[data-logo-prompt]');
+  const status=stage.querySelector('[data-card-status]');
+  const pause=document.querySelector('[data-replay]');
+  const picker=document.querySelector('[data-holiday-picker]');
+  const event=new AbortController(), signal=event.signal;
+  let mode=pref.matches?'ready':'intro', time=0, raf=0, last=0, paused=false;
+  const active=()=>mode==='intro'||mode==='reveal';
+  function draw(){
+    const scene=cardScene(mode,time);render(scene);stage.dataset.phase=scene.phase;
+  }
+  function state(){
+    if(trigger){trigger.hidden=false;trigger.setAttribute('aria-disabled',String(mode==='reveal'));trigger.setAttribute('aria-label',mode==='still'?'Return to the BGS logo':'Reveal a holiday surprise from the BGS logo');}
+    if(prompt){prompt.hidden=mode==='reveal';const label=mode==='still'?' to return to the logo':' the logo for a surprise';
+      // Keep the click/tap wording responsive without replacing the accessibility target.
+      if(!prompt.querySelector('[data-instruction]'))prompt.innerHTML='<span class="desk">Click</span><span class="touch">Tap</span><span data-instruction></span>';
+      prompt.querySelector('[data-instruction]').textContent=label;
+    }
+    if(picker)picker.disabled=mode==='reveal';
+    if(pause){pause.hidden=!active()||pref.matches; pause.textContent=paused?'Resume motion':'Pause motion';}
+  }
+  function stop(){cancelAnimationFrame(raf);raf=0;last=0;}
+  function resume(){if(active()&&!paused&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);}
+  function frame(now){
+    raf=0;
+    if(!active()||paused||document.hidden){last=0;return;}
+    if(last)time+=Math.min(.12,(now-last)/1000);
+    last=now;
+    if(time>=(mode==='intro'?1.98:6.75)){mode='ready';time=0;last=0;state();}
+    draw();resume();
+  }
+  function next(){
+    if(mode==='reveal')return;
+    const wasStill=mode==='still';stop();paused=false;time=0;
+    mode=wasStill?'ready':pref.matches?'still':'reveal';
+    if(status)status.textContent=wasStill?'BGS logo':window.BGSHoliday.name();
+    setVariant();state();draw();resume();
+  }
+  if(trigger)trigger.addEventListener('click',next,{signal});
+  if(pause)pause.addEventListener('click',()=>{paused=!paused;if(paused)stop();else resume();state();},{signal});
+  window.BGSHoliday.replay(()=>{setVariant();if(mode==='still')next();else if(!active())draw();});
+  pref.addEventListener('change',()=>{stop();mode='ready';time=0;paused=false;state();draw();},{signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else resume();},{signal});
+  window.addEventListener('pageshow',resume,{signal});
+  state();draw();resume();
+  return {draw, dispose(){stop();event.abort();},seek(modeName,t){stop();render(cardScene(modeName,t));stage.dataset.phase=cardScene(modeName,t).phase;}};
+}
 window.cardFallback = () => {
   'use strict';
   const canvas=document.querySelector('[data-carbon]'), replay=document.querySelector('[data-replay]');
   if(!canvas || !replay || !window.Path2D)return;
   const fresh=canvas.cloneNode();canvas.replaceWith(fresh);const ctx=fresh.getContext('2d',{alpha:false}); if(!ctx)return;
   const stage=canvas.parentElement;
-  const rm=matchMedia('(prefers-reduced-motion: reduce)');
   const W=960,H=680, Tau=2*Math.PI;
   const tree=new Path2D('M287 217 480 107 673 217 673 329 480 218 287 329Z M480 257 586 314 330 463 287 438 287 370Z M361 482 618 333 673 363 673 438 480 549Z');
   const rng=(()=>{let n=0xB651226;return()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};})();
-  const lamp=new Path2D();for(const [x,y] of candles){lamp.moveTo(x,y-26);lamp.lineTo(x,y-9);}
   const smooth=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
   const mix=(a,b,t)=>a+(b-a)*t;
   const shades=Array.from({length:256},(_,n)=>'rgb('+n+','+n+','+n+')');
@@ -255,13 +318,12 @@ window.cardFallback = () => {
   }
   let mx=0,my=0,px=0,py=0;
   window.addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;},{passive:true});
-  let scale=1,ox=0,oy=0,dpr=1,last=0,elapsed=0,raf=0;
-  let playing=!rm.matches;
+  let scale=1,ox=0,oy=0,dpr=1,controller;
   function size(){
     const dim=stage.getBoundingClientRect();if(dim.width<10||dim.height<10)return;
     dpr=Math.min(devicePixelRatio||1,2);fresh.width=Math.round(dim.width*dpr);fresh.height=Math.round(dim.height*dpr);
     scale=Math.min(dim.width/W,dim.height/H)*dpr;ox=(fresh.width-W*scale)/2;oy=(fresh.height-H*scale)/2;
-    render(playing?elapsed:7);
+    controller?.draw();
   }
   function flame(x,y,e){
     const g=ctx.createRadialGradient(x,y-36,1,x,y-36,26);
@@ -280,14 +342,12 @@ window.cardFallback = () => {
       ctx.stroke();
     }
   }
-  function render(sec){
+  function render(scene){
+    const {time:sec,p:assembled,holiday,lift,white,burst,fade}=scene;
     ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle='#050505';ctx.fillRect(0,0,fresh.width,fresh.height);ctx.setTransform(scale,0,0,scale,ox,oy);
-    const fixed=playing?sec:7;
-    const assembled=smooth(4.45,5.86,fixed);
-    const holiday=smooth(.23,1.48,fixed)*(1-smooth(3.65,4.38,fixed));
-    const lift=smooth(5.91,6.45,fixed),white=smooth(6.49,6.89,fixed);
+    const fixed=sec;
     ctx.translate(W/2,H/2-58*lift);ctx.scale(1-.15*lift,1-.15*lift);ctx.translate(-W/2,-H/2);
-    const stable=!playing;
+    const stable=scene.phase==='ready';
     const sweep=stable?-1000:((sec*.31)%1)*1400-190;
     px+=(mx-px)*.08;py+=(my-py)*.08;
     if(assembled>.70){ctx.globalAlpha=assembled*.63;ctx.fillStyle='#171717';ctx.fill(tree);}
@@ -295,9 +355,14 @@ window.cardFallback = () => {
     for(const [idx,d] of dust.entries()){
       const angle=d.th+(stable?1.65:sec)*(.59+d.z*.39);
       const orbitX=501+Math.cos(angle)*d.rx,orbitY=329+Math.sin(angle)*d.ry-(orbitX-501)*.25;
-      let f=d.fixed?smooth(4.42+d.lag*.22,5.52+d.lag*.34,fixed):0;
+      let f=d.fixed?smooth(d.lag*.32,.68+d.lag*.32,assembled):0;
       const curl=Math.sin(f*Math.PI)*(25+d.z*86),near=.64+.55*(Math.sin(angle)+1)*.55;
       let x=mix(orbitX,d.x||0,f)-Math.sin(angle)*curl+(stable?0:px*24*d.z), y=mix(orbitY,d.y||0,f)+Math.cos(angle)*curl*.69+(stable?0:py*20*d.z);
+      if(burst>0&&d.fixed){
+        const dx=d.x-W/2,dy=d.y-H/2,len=Math.hypot(dx,dy)||1;
+        x+=(dx/len*(48+185*d.z)-dy*.28)*burst;
+        y+=(dy/len*(45+145*d.z)+dx*.20)*burst;
+      }
       const [hx,hy,hz]=window.BGSHoliday.point(idx);
       let tx=(hx-240)*1.13+hz*.48,ty=(hy-200)*1.18-hz*.24;
       if(variant===0){
@@ -309,7 +374,7 @@ window.cardFallback = () => {
       else if(variant===4){tx+=mix(-89,98,travel);}
       x=mix(x,W*.5+tx,holiday);y=mix(y,H*.46+ty,holiday);
       const tilt=angle+Math.PI/2+Math.sin(sec*1.1+d.a)*1.02;
-      const a=mix(tilt,d.a,f);
+      const a=mix(tilt,d.a,f)+burst*(d.seed-.5)*4.4;
       const spec=(.5+.5*Math.sin(angle*2+d.seed*8+sec*.22));
       const glint=stable?0:Math.max(0,1-Math.abs(x-sweep)/76)*62*(.31+spec);
       let c=Math.min(250,Math.round(mix(33+spec*134,(d.inTree?41:104)+d.seed*(d.inTree?137:111),Math.max(f,holiday))+glint));
@@ -318,36 +383,19 @@ window.cardFallback = () => {
       if(holiday>.1)c=Math.max(0,Math.round(c-48*holiday*(hz<0?1:0)));
       if(variant===1&&hy<64)c=Math.min(255,c+Math.round((.5+.5*Math.sin(7.3*fixed-1.4))*112*holiday));
       const strength=d.fixed?mix(.37+d.z*.48,.70+d.z*.29,f):(.22+d.z*.59)*(1-assembled*.34);
-      chip(x,y,a,len,width,c,strength*smooth(0,.56,fixed),true,d.seed);
+      chip(x,y,a,len,width,c,strength*fade,true,d.seed);
     }
     ctx.globalAlpha=white;ctx.fillStyle='#fff';ctx.fill(tree);
     ctx.globalAlpha=1;stage.dataset.ready='true';stage.dataset.engine='canvas';stage.dataset.finish=white>=1?'white':lift>0?'lifting':holiday>.9?'surprise':'fiber';stage.dataset.holiday=String(window.BGSHoliday.index());
   }
-  function animate(now){
-    if(!playing||document.hidden){raf=0;last=0;return;}
-    if(last)elapsed+=Math.min((now-last)/1000,.25);
-    last=now;render(elapsed);raf=requestAnimationFrame(animate);
-  }
-  function setPlaying(next){
-    cancelAnimationFrame(raf);raf=0;last=0;playing=next;
-    replay.hidden=false;replay.textContent=playing?'Pause motion':'Play motion';
-    replay.setAttribute('aria-label',replay.textContent);
-    if(playing&&!document.hidden){render(elapsed);raf=requestAnimationFrame(animate);}
-    else render(7);
-  }
-  replay.addEventListener('click',()=>setPlaying(!playing));
-  const restart=document.querySelector('[data-restart]');restart.hidden=false;const start=()=>{elapsed=0;setPlaying(true);};restart.addEventListener('click',start);window.BGSHoliday.replay(start);
-  rm.addEventListener('change',e=>setPlaying(!e.matches));
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0;}else if(playing&&!raf)raf=requestAnimationFrame(animate);});
-  const resume=()=>{if(!document.hidden&&playing&&!raf)raf=requestAnimationFrame(animate);};
-  window.addEventListener('focus',resume);window.addEventListener('pageshow',resume);
-  new ResizeObserver(size).observe(stage);size();setPlaying(playing);
+  size();controller=cardController(stage,render);
+  new ResizeObserver(size).observe(stage);
 };
 
   (function initFibers() {
     const canvas = document.querySelector("[data-carbon]");
-    const stage=canvas.parentElement; const toggle=document.querySelector("[data-replay]"); const replay=document.querySelector("[data-restart]");
-    if(!canvas || !toggle || !replay)return;
+    if(!canvas)return;
+    const stage=canvas.parentElement;
     if (typeof window.THREE === "undefined") { window.cardFallback(); return; }
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "default", preserveDrawingBuffer: location.hostname==="127.0.0.1" }); }
@@ -469,7 +517,7 @@ window.cardFallback = () => {
   }
   setHoliday();
   const uniforms = {
-    uHoliday:{value:0},uVariant:{value:0},
+    uHoliday:{value:0},uVariant:{value:0},uBurst:{value:0},
     uTime: { value: 0 }, uProg: { value: 0 }, uFade: { value: 0 }, uWhite: { value: 0 }, uTurns: { value: 2 },
     uL1: { value: new THREE.Vector3(0.6, 0.5, 0.8) }, uL2: { value: new THREE.Vector3(-0.7, -0.3, 0.6) }
   };
@@ -478,7 +526,7 @@ window.cardFallback = () => {
     vertexShader: `
       attribute vec3 aStart; attribute vec3 aTarget; attribute vec3 aUs; attribute vec3 aHoliday; attribute vec3 aHolidayNormal; attribute float aPart; attribute float aAccent; attribute vec3 aNs; attribute vec3 aUt;
       attribute vec2 aSize; attribute vec4 aRnd;
-      uniform float uTime; uniform float uProg; uniform float uTurns; uniform float uHoliday; uniform float uVariant;
+      uniform float uTime; uniform float uProg; uniform float uTurns; uniform float uHoliday; uniform float uVariant; uniform float uBurst;
       varying vec2 vUv; varying vec3 vT; varying vec3 vW; varying vec4 vRnd; varying float vK; varying float vP; varying vec3 vFigureNormal; varying float vPart; varying float vAccent;
       vec3 rot(vec3 v, vec3 k, float a){ return v*cos(a) + cross(k,v)*sin(a) + k*dot(k,v)*(1.0-cos(a)); }
       float ease(float t){ return t < .5 ? 4.*t*t*t : 1. - pow(-2.*t + 2., 3.) / 2.; }
@@ -555,11 +603,14 @@ window.cardFallback = () => {
         }
         holiday.xz=rotate2(yaw)*holiday.xz;shapeN.xz=rotate2(yaw)*shapeN.xz;
         holiday.yz=rotate2(pitch)*holiday.yz;shapeN.yz=rotate2(pitch)*shapeN.yz;
+        vec3 radial=normalize(vec3(aTarget.xy,.13)+vec3(aRnd.y-.5,aRnd.w-.5,aRnd.x-.5)*.26);
+        vec3 arc=vec3(-radial.y,radial.x,0.);
+        ctr+=uBurst*(radial*(.5+2.35*aRnd.w)+arc*.84*(.25+aRnd.y)+vec3(0.,0.,(aRnd.y-.35)*1.35));
         float hs=smoothstep(aRnd.x*.15,.82+aRnd.x*.18,uHoliday);
         ctr=mix(ctr,holiday,hs);
         vec3 u = normalize(mix(aUs, ut, max(t,hs)) + 1e-4);
         vec3 n = normalize(mix(mix(aNs,nt,t),shapeN,hs)+1e-4);
-        float spin = uTime * (1.0 - max(t,hs)) * (0.6 + aRnd.w);
+        float spin = uTime * (1.0 - max(t,hs)) * (0.6 + aRnd.w) + uBurst*(aRnd.y-.5)*5.2;
         vec3 ax = normalize(vec3(aRnd.w-.5, aRnd.y-.5, 1.2));
         u = rot(u, ax, spin); n = rot(n, ax, spin);
         u = normalize(u - dot(n,u)*n+vec3(.00001,.00004,.00006));
@@ -608,68 +659,42 @@ window.cardFallback = () => {
     group.add(m);
   });
 
-  const motionQuery=matchMedia('(prefers-reduced-motion: reduce)');
   const mouse={x:0,y:0,sx:0,sy:0};
-  let running=!motionQuery.matches, t=0, raf=0, previous=0;
-  const smooth=(a,b,x)=>{const z=Math.max(0,Math.min(1,(x-a)/(b-a)));return z*z*(3-2*z);};
+  let controller;
   function resize(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h)return;
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
-    draw();
+    controller?.draw();
   }
-  function point(e){
+  window.addEventListener('pointermove',e=>{
     mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1;
-  }
-  window.addEventListener('pointermove',point,{passive:true});
-  canvas.addEventListener('pointerdown',point,{passive:true});
+  },{passive:true});
   window.addEventListener('pointerout',e=>{if(!e.relatedTarget){mouse.x=mouse.y=0;}});
-  function draw(){
-    const phase=running ? t : 8;
-    const p=smooth(4.45,5.86,phase);
-    const holiday=smooth(.23,1.48,phase)*(1-smooth(3.65,4.38,phase));
-    const lift=smooth(5.91,6.45,phase);
-    const white=smooth(6.49,6.89,phase);
+  function draw(sceneState){
+    const {phase,time,p,holiday,lift,white,burst,fade}=sceneState;
+    const moving=phase!=='ready'&&phase!=='surprise';
     uniforms.uHoliday.value=holiday;uniforms.uVariant.value=window.BGSHoliday.index();
-    uniforms.uTime.value=running?t:0;uniforms.uProg.value=p;
-    uniforms.uWhite.value=white;logoMat.opacity=white;
-    uniforms.uFade.value=(running?smooth(0,.65,t):1)*(.68+.32*p);
+    uniforms.uTime.value=time;uniforms.uProg.value=p;
+    uniforms.uBurst.value=burst;uniforms.uWhite.value=white;logoMat.opacity=white;
+    uniforms.uFade.value=fade*(.68+.32*Math.max(p,holiday));
     const asp=camera.aspect;
-    if(running){mouse.sx+=(mouse.x-mouse.sx)*.081;mouse.sy+=(mouse.y-mouse.sy)*.081;}else {mouse.sx=mouse.sy=0;}
-    uniforms.uL1.value.set(Math.cos(t*.44)+mouse.sx*1.85,Math.sin(t*.30)-mouse.sy*1.65,.38);
-    group.rotation.y=running?.15*Math.sin(t*.8)*(1-p)+mouse.sx*.31*(1-white):0;
-    group.rotation.x=running?mouse.sy*.18*(1-white):0;
+    if(moving){mouse.sx+=(mouse.x-mouse.sx)*.081;mouse.sy+=(mouse.y-mouse.sy)*.081;}else {mouse.sx=mouse.sy=0;}
+    uniforms.uL1.value.set(Math.cos(time*.44)+mouse.sx*1.85,Math.sin(time*.30)-mouse.sy*1.65,.38);
+    group.rotation.y=moving?.15*Math.sin(time*.8)*(1-p)+mouse.sx*.31*(1-white):0;
+    group.rotation.x=moving?mouse.sy*.18*(1-white):0;
     camera.position.z=9.5-p*1.1;
     group.scale.setScalar(Math.min(1.06,Math.max(.53,asp*1.06))*(1-.15*lift+.20*holiday));
-    group.position.set(0, .22+.45*lift+.21*holiday, 0);
+    group.position.set(0,.22+.45*lift+.21*holiday,0);
     renderer.render(scene,camera);
     stage.dataset.ready='true';stage.dataset.engine='webgl';stage.dataset.finish=white>=1?'white':lift>0?'lifting':holiday>.9?'surprise':'fiber';
   }
-  function frame(now){
-    if(!running||document.hidden){raf=0;previous=0;return;}
-    if(previous)t+=Math.min(.25,(now-previous)/1000);previous=now;
-    draw();raf=requestAnimationFrame(frame);
-  }
-  function play(on){
-    running=on;cancelAnimationFrame(raf);raf=0;previous=0;
-    toggle.hidden=false;replay.hidden=false;toggle.textContent=on?'Pause motion':'Play motion';
-    if(on&&!document.hidden)raf=requestAnimationFrame(frame);else draw();
-  }
-  toggle.addEventListener('click',()=>play(!running));
-  const restart=()=>{setHoliday();t=0;mouse.x=mouse.y=0;play(true);};
-  replay.addEventListener('click',restart);
-  window.BGSHoliday.replay(restart);
-  motionQuery.addEventListener('change',e=>play(!e.matches));
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;previous=0;}else if(running&&!raf)raf=requestAnimationFrame(frame);});
-  const resume=()=>{if(running&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);};
-  window.addEventListener('focus',resume);window.addEventListener('pageshow',resume);
-  resize();new ResizeObserver(resize).observe(stage);play(running);
+  resize();controller=cardController(stage,draw,setHoliday);
+  const observer=new ResizeObserver(resize);observer.observe(stage);
   canvas.addEventListener('webglcontextlost',e=>{
-    e.preventDefault();running=false;cancelAnimationFrame(raf);raf=0;
-    toggle.replaceWith(toggle.cloneNode(true));replay.replaceWith(replay.cloneNode(true));window.cardFallback();
+    e.preventDefault();controller.dispose();observer.disconnect();window.cardFallback();
   },{once:true});
   if(location.hostname==='127.0.0.1' && new URLSearchParams(location.search).has('render')) {
-    cancelAnimationFrame(raf);raf=0;
-    window.renderCardFrame=(at)=>{t=at;draw();};
+    window.renderCardFrame=(at,mode='reveal')=>controller.seek(mode,at);
   }
 })();
