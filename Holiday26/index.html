@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A holiday greeting from BGS Engineering."><meta property="og:title" content="Happy Holidays from BGS Engineering"><meta property="og:description" content="A little holiday surprise from BGS Engineering."><meta property="og:image" content="https://bgsengineering.com/Holiday26/assets/card-preview.png"><title>Happy Holidays · BGS Engineering</title><style>@font-face{font-family:BGSDisplay;src:url(./assets/display.ttf) format("truetype");font-weight:900;font-display:swap}
+@font-face{font-family:BGSMono;src:url(./assets/mono.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:BGSBody;src:url(./assets/body.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{color-scheme:dark;--black:#050505;--ink:#0c0c0c;--char:#151515;--line:#ffffff29;--grey:#b8b8b8;--white:#f2f2f2;--g:clamp(20px,4vw,64px);font:1rem BGSBody,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--black);color:var(--white)}
+body.utility{display:grid;min-height:100svh;align-items:center;justify-items:center;padding:20px}
+.card{display:grid;grid-template-rows:auto 1fr auto;position:relative;isolation:isolate;min-height:100svh;overflow:hidden;padding:0 var(--g)}
+.mast,.foot{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;font:400 clamp(.72rem,1.2vw,.82rem) BGSMono,monospace;text-transform:uppercase;letter-spacing:.11em;color:var(--grey)}
+.mast{min-height:82px;border-bottom:1px solid var(--line)}
+.mast img{width:clamp(126px,15vw,186px);height:auto;display:block}
+.foot{min-height:68px;border-top:1px solid var(--line)}
+.body{position:relative;display:flex;align-items:end;min-height:530px;padding:clamp(50px,10vh,118px) 0}
+.artwork{position:absolute;inset:0 calc(var(--g)*-1) 0 23%;margin:0;z-index:-1}
+.artwork:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#050505 0%,transparent 23%,transparent 96%,#050505 100%);pointer-events:none}
+.artwork canvas,.artwork svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.artwork canvas{opacity:0}.artwork[data-ready] canvas{opacity:1}.artwork[data-ready] svg{visibility:hidden}
+.copy{position:relative;}
+.copy h1{margin:0;color:var(--white);font:900 clamp(6rem,13.7vw,15rem)/.77 BGSDisplay,Impact,sans-serif;letter-spacing:-.012em;text-transform:uppercase}
+.copy h1 span{display:block}
+.copy p{color:var(--grey);margin:26px 0 0;font:400 clamp(1rem,1.5vw,1.17rem)/1.35 BGSBody,sans-serif}
+.replay{color:var(--grey);background:transparent;padding:8px 0;border:0;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.replay:hover,.replay:focus-visible{color:#fff}.replay:disabled{opacity:.55;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:1px solid #fff;outline-offset:5px}
+.gate,.admin{width:min(100%,680px);padding:clamp(20px,5vw,48px);border:1px solid var(--line);background:var(--ink)}
+.gate h1,.admin h1{margin:0;font:900 clamp(2.7rem,8vw,5.25rem)/.9 BGSDisplay,Impact,sans-serif;text-transform:uppercase}
+.gate p,.admin p{color:var(--grey);line-height:1.5}
+.gate .fine,.admin .fine{font:400 .8rem BGSMono,monospace;letter-spacing:.14em;color:#e3e3e3;text-transform:uppercase;margin:0 0 16px}
+.utility button,.utility input{font:inherit;border-radius:0;padding:11px 15px;border:1px solid var(--line)}
+.utility button{background:var(--white);color:var(--ink);cursor:pointer;font-weight:700}
+.utility input{background:var(--black);color:var(--white);max-width:100%}
+a{color:#f2f2f2;text-underline-offset:.25em}
+td,th{padding:12px 10px 12px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.table{overflow:auto}table{width:100%;border-collapse:collapse}td code{font-size:.82rem;white-space:nowrap}
+form{margin:20px 0 12px}.admin form{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+@media(max-width:710px){.mast{min-height:63px}.foot{min-height:54px;letter-spacing:.065em}.body{min-height:unset;display:grid;align-content:center;gap:0;padding:22px 0 46px}.artwork{position:relative;inset:auto;width:calc(100% + 2 * var(--g));margin:0 calc(var(--g)*-1);height:min(81vw,41vh);z-index:0}.artwork:after{background:linear-gradient(0deg,#050505,transparent 14%)}.copy h1{font-size:clamp(4.45rem,19.6vw,8rem);line-height:.78}.copy p{margin-top:18px}}
+@media(max-width:350px){.mast,.foot{font-size:.67rem;letter-spacing:.04em}.copy h1{font-size:4.04rem}}
+.mast img{width:auto;height:clamp(33px,4vw,43px)}
+@media(min-width:711px){.artwork{inset:-44px calc(var(--g)*-1) 49px 25%}.copy h1{font-size:clamp(5.7rem,12.4vw,14rem)}}
+@media(max-width:710px){.artwork{width:120vw;margin:0 calc((100% - 120vw)/2);height:min(88vw,45vh)}.body{padding-top:5px}}
+.body{display:grid;align-content:center;position:relative;padding:0 0 clamp(34px,7vh,83px);gap:0}
+.artwork{position:relative;inset:auto;margin:0 calc(var(--g)*-1);width:auto;height:clamp(294px,57svh,570px);z-index:0}
+.artwork:after{background:linear-gradient(0deg,#050505,transparent 11%)}
+.copy{text-align:center}
+.copy h1{font-size:clamp(4.25rem,10vw,10rem);letter-spacing:-.022em}
+.copy h1 span{display:inline}
+.copy p{margin-top:16px}
+@media(max-width:710px){.body{display:grid;padding:0 0 42px}.artwork{width:120vw;margin:0 calc((100% - 120vw)/2);height:min(94vw,47svh)}.copy h1{font-size:clamp(3.1rem,13.3vw,5.7rem)}.copy p{margin-top:13px}}
+.replay{border-bottom:1px solid #ffffff44;font-size:inherit;letter-spacing:.045em}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.logo-card{display:grid;grid-template-rows:1fr auto;place-items:center;min-height:100svh;padding:0 var(--g);overflow:hidden;}
+.logo-card .artwork{position:absolute;inset:0;width:100%;height:100%;margin:0;pointer-events:none;z-index:-1}
+.logo-card .artwork:after{background:linear-gradient(0deg,#050505 0%,#050505c7 12%,transparent 41%)}
+.logo-card .artwork svg{opacity:.59}
+.logo-card .copy{align-self:end;margin:0 0 clamp(64px,14svh,150px);width:100%}
+.logo-card .copy h1{font-size:clamp(3.1rem,12vw,13rem);line-height:.83;letter-spacing:-.025em}
+.logo-card .foot{min-height:53px;border-top:1px solid var(--line);justify-content:center;min-width:100%;gap:27px}
+.logo-card .replay{font-size:.75rem;border-bottom:0}
+@media(max-width:550px){.logo-card .copy h1{font-size:clamp(2.95rem,12.6vw,4.5rem)}.logo-card .copy{margin-bottom:20svh}.logo-card .foot{gap:20px}}
+.logo-card .copy .signature{margin:15px 0 0;color:#c0c0c0;font:400 clamp(.78rem,1.25vw,1rem)/1.35 BGSMono,monospace;letter-spacing:.055em}
+.logo-card .copy .signature{font-size:clamp(1.15rem,2.5vw,1.85rem);color:#d5d5d5;letter-spacing:.018em;white-space:nowrap}
+.logo-card{--greeting-size:clamp(3.1rem,12vw,13rem)}
+.logo-card .copy h1{font-size:var(--greeting-size)}
+.logo-card .copy .signature{position:relative;margin:15px 0 0;color:var(--white);font:900 calc(var(--greeting-size) * .5)/.94 BGSDisplay,Impact,sans-serif;letter-spacing:-.025em;text-transform:uppercase;white-space:nowrap}
+@media(max-width:550px){.logo-card{--greeting-size:clamp(2.95rem,12.6vw,4.5rem)}}
+.preview-picker{display:flex;align-items:center;gap:10px;font:.72rem BGSMono,monospace;letter-spacing:.045em;color:var(--grey);text-transform:uppercase;padding:9px 0;}
+.preview-picker select{padding:7px 8px;min-width:125px;font:.81rem BGSBody,system-ui,sans-serif;color:var(--white);border:1px solid var(--line);background:var(--char);border-radius:0}
+.logo-card .foot:has(.preview-picker){flex-wrap:wrap;column-gap:20px;row-gap:0}
+@media(max-width:550px){.preview-picker{justify-content:center;flex-basis:100%;padding:3px 0 9px}}
+/* The animation has its own row. Its canvas cannot overlap the fixed text. */
+.logo-card{grid-template-rows:minmax(205px,1fr) auto auto}
+.logo-card .artwork{position:relative;inset:auto;align-self:stretch;width:calc(100% + var(--g) * 2);height:auto;min-height:0;margin:0 calc(var(--g) * -1);overflow:hidden;z-index:0}
+.logo-card .artwork:after{background:linear-gradient(0deg,#050505,transparent 11%)}
+.logo-card .copy{margin:0 0 clamp(38px,8svh,100px)}
+@media(max-width:550px){.logo-card .copy{margin-bottom:clamp(36px,11svh,90px)}}
+@media(max-height:550px){.logo-card{--greeting-size:clamp(2.9rem,13svh,6.4rem)}.logo-card .copy{margin-bottom:22px}}
+@media(max-width:550px){.logo-card{grid-template-rows:minmax(235px,53svh) auto 1fr auto}.logo-card .foot{grid-row:4}}
+</style><body class="experience"><main class="card logo-card"><figure class="artwork" aria-label="Carbon fibers swirling into the BGS Engineering logo"><svg viewBox="0 0 960 680" aria-hidden="true"><defs><pattern id="chips" width="32" height="24" patternUnits="userSpaceOnUse"><path fill="#a9a9a9" d="m2 6 11-4 1 3-11 4zm18 0 8 6-2 2-9-6zm-14 9 10 5-1 3-11-5zm15 5 11-4v2l-10 5z"/></pattern></defs><path d="M287 217 480 107 673 217 673 329 480 218 287 329Z M480 257 586 314 330 463 287 438 287 370Z M361 482 618 333 673 363 673 438 480 549Z" fill="url(#chips)"/></svg><canvas data-carbon aria-hidden="true"></canvas></figure><section class="copy"><h1><span>Happy</span> <span>Holidays.</span></h1><p class="signature">From BGS Engineering</p></section><footer class="foot"><button type="button" data-replay class="replay" hidden>Play motion</button><button type="button" data-restart class="replay" hidden>Replay from start</button><label class="preview-picker">Pick a surprise <select data-holiday-picker aria-label="Pick a surprise"></select></label></footer></main><script src="./assets/three.min.js" defer></script><script src="./assets/card.js" defer></script></body></html>
