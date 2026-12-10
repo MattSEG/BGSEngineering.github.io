@@ -42,6 +42,8 @@ window.BGSHoliday = (() => {
       'M260 91H455V126H260Z',
       'M344 92Q292 87 288 50Q285 20 314 28Q347 37 357 78Q358 50 384 28Q414 7 424 42Q430 81 363 92Z'],
       holes:['M152 171H213L228 247H152Z','M63 239H116V253H63Z','M100 313a21 21 0 1 0 42 0a21 21 0 1 0-42 0','M190 315a20 20 0 1 0 40 0a20 20 0 1 0-40 0','M346 94H370V282H346Z','M273 126H443V134H273Z','M346 79Q337 49 310 45Q297 43 302 57Q309 73 346 79Z','M370 79Q402 70 409 48Q409 36 395 47Q378 61 370 79Z']}
+    ,{name:'Striped candy cane',fill:[
+      'M180 342V122C180 77 216 43 261 43C306 43 342 78 342 122V148C342 160 332 170 320 170C308 170 298 160 298 148V122C298 101 282 86 261 86C240 86 224 101 224 122V342C224 354 214 363 202 363C190 363 180 354 180 342Z']}
   ];
   const randomFirst=[0,3,4];
   let selected=(new URLSearchParams(location.hash.slice(1)).get('s')==='2'||new URLSearchParams(location.search).get('surprise')==='dreidel')?2:randomFirst[Math.floor(Math.random()*randomFirst.length)];
@@ -229,6 +231,22 @@ window.BGSVolume = (() => {
         }
       }
     });
+    make(a=>{
+      const cx=.10,cy=.61,bend=.56,r=.17,stem=1.91,tip=.25;
+      const length=stem+PI*bend+tip;
+      for(let i=0;i<5400;i++){
+        const along=rng()*length,phi=rng()*T;
+        let pos,normal;
+        if(along<stem){pos=[cx-bend,cy-stem+along,0];normal=[1,0,0];}
+        else if(along<stem+PI*bend){const u=PI-(along-stem)/bend;pos=[cx+bend*Math.cos(u),cy+bend*Math.sin(u),0];normal=[-Math.cos(u),-Math.sin(u),0];}
+        else {pos=[cx+bend,cy-(along-stem-PI*bend),0];normal=[-1,0,0];}
+        const n=[normal[0]*Math.cos(phi),normal[1]*Math.cos(phi),Math.sin(phi)];
+        const stripe=((along/.40+phi/T)%1)<.38;
+        push(a,add(pos,mul(n,r)),n,stripe?31:30,.88);
+      }
+      ell(a,[cx-bend,cy-stem,0],[r,r,r],190,30,.88);
+      ell(a,[cx+bend,cy-tip,0],[r,r,r],190,31,.88);
+    });
     return sets;
   };
   let meshes;
@@ -331,10 +349,10 @@ window.cardFallback = () => {
     ctx.fillStyle=g;ctx.globalAlpha=e;ctx.beginPath();ctx.arc(x,y-36,26,0,Tau);ctx.fill();
     ctx.fillStyle='#f6f1e8';ctx.beginPath();ctx.moveTo(x,y-50);ctx.bezierCurveTo(x+3,y-41,x+8,y-38,x+5,y-32);ctx.quadraticCurveTo(x,y-26,x-5,y-32);ctx.bezierCurveTo(x-8,y-38,x-2,y-42,x,y-50);ctx.fill();
   }
-  function chip(x,y,a,l,b,c,alpha,striped,seed){
+  function chip(x,y,a,l,b,c,alpha,striped,seed,red=0){
     const ux=Math.cos(a),uy=Math.sin(a),vx=-uy,vy=ux;
     const ax=x-ux*l/2,ay=y-uy*l/2,bx=x+ux*l/2,by=y+uy*l/2;
-    ctx.globalAlpha=alpha;ctx.fillStyle=shades[c];ctx.beginPath();
+    ctx.globalAlpha=alpha;ctx.fillStyle=red?"rgb("+Math.min(255,c+35)+","+Math.round(c*.38)+","+Math.round(c*.46)+")":shades[c];ctx.beginPath();
     ctx.moveTo(ax+vx*b/2,ay+vy*b/2);ctx.lineTo(bx+vx*b*.4,by+vy*b*.4);ctx.lineTo(bx+ux*b*.32-vx*b/2,by+uy*b*.32-vy*b/2);ctx.lineTo(ax+ux*b*.31-vx*b*.43,ay+uy*b*.31-vy*b*.43);ctx.fill();
     if(striped&&b>2){
       ctx.strokeStyle=shades[Math.min(250,c+29)];ctx.lineWidth=.43;ctx.beginPath();ctx.moveTo(ax+vx*b*.17,ay+vy*b*.17);ctx.lineTo(bx+vx*b*.16,by+vy*b*.16);
@@ -372,6 +390,7 @@ window.cardFallback = () => {
       else if(variant===2){const a=beat*4.1;tx=(hx-240)*1.15*Math.cos(a)+hz*Math.sin(a);ty+=Math.sin(beat*5.2)*8;}
       else if(variant===3&&hx>310&&hy>169&&hy<237){ty-=smooth(1.6,2.25,fixed)*(16+12*Math.sin(beat*9.));}
       else if(variant===4){tx+=mix(-89,98,travel);}
+      else if(variant===5){const lean=.11+.18*Math.sin(beat*2.9),x0=tx;tx=tx*Math.cos(lean)-ty*Math.sin(lean);ty=x0*Math.sin(lean)+ty*Math.cos(lean);}
       x=mix(x,W*.5+tx,holiday);y=mix(y,H*.46+ty,holiday);
       const tilt=angle+Math.PI/2+Math.sin(sec*1.1+d.a)*1.02;
       const a=mix(tilt,d.a,f)+burst*(d.seed-.5)*4.4;
@@ -383,7 +402,7 @@ window.cardFallback = () => {
       if(holiday>.1)c=Math.max(0,Math.round(c-48*holiday*(hz<0?1:0)));
       if(variant===1&&hy<64)c=Math.min(255,c+Math.round((.5+.5*Math.sin(7.3*fixed-1.4))*112*holiday));
       const strength=d.fixed?mix(.37+d.z*.48,.70+d.z*.29,f):(.22+d.z*.59)*(1-assembled*.34);
-      chip(x,y,a,len,width,c,strength*fade,true,d.seed);
+      chip(x,y,a,len,width,c,strength*fade,true,d.seed,variant===5&&holiday>.7&&((Math.floor((hy+hx*.50)/22)%3)===0));
     }
     ctx.globalAlpha=white;ctx.fillStyle='#fff';ctx.fill(tree);
     ctx.globalAlpha=1;stage.dataset.ready='true';stage.dataset.engine='canvas';stage.dataset.finish=white>=1?'white':lift>0?'lifting':holiday>.9?'surprise':'fiber';stage.dataset.holiday=String(window.BGSHoliday.index());
@@ -591,7 +610,7 @@ window.cardFallback = () => {
             mat2 rr=rotate2(wave);
             holiday.xy=pivot+rr*(holiday.xy-pivot);shapeN.xy=rr*shapeN.xy;
           }
-        }else{
+        }else if(uVariant<4.5){
           yaw=-.08+.045*travel;pitch=.105;
           if(aPart>20.5){
             float rear=1.-step(21.5,aPart);
@@ -600,6 +619,11 @@ window.cardFallback = () => {
             holiday.xy=pivot+rr*(holiday.xy-pivot);shapeN.xy=rr*shapeN.xy;
           }
           holiday.x+=mix(-.77,.80,travel);
+        }else{
+          yaw=.27*sin(beat*2.4);
+          pitch=.10;
+          mat2 rr=rotate2(-.14+.18*sin(beat*2.9));
+          holiday.xy=rr*holiday.xy;shapeN.xy=rr*shapeN.xy;
         }
         holiday.xz=rotate2(yaw)*holiday.xz;shapeN.xz=rotate2(yaw)*shapeN.xz;
         holiday.yz=rotate2(pitch)*holiday.yz;shapeN.yz=rotate2(pitch)*shapeN.yz;
@@ -644,7 +668,9 @@ window.cardFallback = () => {
           lum=mix(lum,1.2,smoothstep(.35,.95,uHoliday)*(.33+.67*glint));
         }
         lum = mix(lum, 0.95, smoothstep(0.0, 0.8, uWhite));
-        gl_FragColor = vec4(vec3(lum) * uFade, 1.0);
+        vec3 ink=vec3(lum);
+        if(vPart>30.5&&vPart<31.5)ink=mix(ink,vec3(min(1.,lum*1.40),lum*.24,lum*.33),smoothstep(.55,.95,uHoliday));
+        gl_FragColor = vec4(ink * uFade, 1.0);
       }`
   });
   const group = new THREE.Group();
