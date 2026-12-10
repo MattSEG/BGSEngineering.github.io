@@ -301,8 +301,9 @@ window.cardFallback = () => {
   'use strict';
   const canvas=document.querySelector('[data-carbon]'), replay=document.querySelector('[data-replay]');
   if(!canvas || !replay || !window.Path2D)return;
-  const fresh=canvas.cloneNode();canvas.replaceWith(fresh);const ctx=fresh.getContext('2d',{alpha:false}); if(!ctx)return;
   const stage=canvas.parentElement;
+  const fresh=canvas.cloneNode();const ctx=fresh.getContext('2d',{alpha:false}); if(!ctx)return;
+  canvas.replaceWith(fresh);
   const W=960,H=680, Tau=2*Math.PI;
   const tree=new Path2D('M287 217 480 107 673 217 673 329 480 218 287 329Z M480 257 586 314 330 463 287 438 287 370Z M361 482 618 333 673 363 673 438 480 549Z');
   const rng=(()=>{let n=0xB651226;return()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};})();
