@@ -72,19 +72,21 @@ window.BGSHoliday = (() => {
     }
     return {face,edge};
   });
-  let replay=()=>{};
-  const picker=document.querySelector('[data-holiday-picker]');
-  if(picker){
-    for(const [i,card] of cards.entries()){const o=document.createElement('option');o.value=i;o.textContent=card.name;picker.append(o);}
-    picker.value=String(selected);
-    picker.addEventListener('change',()=>{selected=Number(picker.value);replay();});
+  let remaining=cards.map((_,i)=>i).filter(i=>i!==selected);
+  let first=true;
+  function advance(){
+    if(first){first=false;return;}
+    if(!remaining.length) remaining=cards.map((_,i)=>i);
+    const options=remaining.filter(i=>i!==selected);
+    selected=options[Math.floor(Math.random()*options.length)];
+    remaining=remaining.filter(i=>i!==selected);
   }
   return{index:()=>selected,point:(i)=>{const {face,edge}=points[selected];
     if(i%10<3&&edge.length){
       const [x,y]=edge[(i*2791)%edge.length];
       return [x,y,-36+((i*83)%71)];
     }
-    return face[(i*2791)%face.length];},name:()=>cards[selected].name,replay:f=>{replay=f;}};
+    return face[(i*2791)%face.length];},name:()=>cards[selected].name,advance};
 })();
 
 window.BGSVolume = (() => {
@@ -255,21 +257,19 @@ function cardController(stage,render,setVariant=()=>{}){
   const prompt=stage.querySelector('[data-logo-prompt]');
   const status=stage.querySelector('[data-card-status]');
   const pause=document.querySelector('[data-replay]');
-  const picker=document.querySelector('[data-holiday-picker]');
   const event=new AbortController(), signal=event.signal;
-  let mode=pref.matches?'ready':'intro', time=0, raf=0, last=0, paused=false;
+  let mode=pref.matches?'ready':'intro', time=0, raf=0, last=0, paused=false, played=false;
   const active=()=>mode==='intro'||mode==='reveal';
   function draw(){
     const scene=cardScene(mode,time);render(scene);stage.dataset.phase=scene.phase;
   }
   function state(){
     if(trigger){trigger.hidden=false;trigger.setAttribute('aria-disabled',String(mode==='reveal'));trigger.setAttribute('aria-label','Play the holiday surprise animation');}
-    if(prompt){prompt.hidden=mode==='reveal';const label=' the logo to play a surprise';
+    if(prompt){prompt.hidden=mode==='reveal';const label=played?' the logo for another surprise':' the logo to play a surprise';
       // Keep the click/tap wording responsive without replacing the accessibility target.
       if(!prompt.querySelector('[data-instruction]'))prompt.innerHTML='<span class="desk">Click</span><span class="touch">Tap</span><span data-instruction></span>';
       prompt.querySelector('[data-instruction]').textContent=label;
     }
-    if(picker)picker.disabled=mode==='reveal';
     if(pause){pause.hidden=!active();pause.textContent=paused?'Resume animation':'Pause animation';}
   }
   function stop(){cancelAnimationFrame(raf);raf=0;last=0;}
@@ -284,13 +284,12 @@ function cardController(stage,render,setVariant=()=>{}){
   }
   function next(){
     if(mode==='reveal')return;
-    stop();paused=false;time=0;mode='reveal';
+    stop();paused=false;time=0;mode='reveal';played=true;window.BGSHoliday.advance();
     if(status)status.textContent=window.BGSHoliday.name();
     setVariant();state();draw();resume();
   }
   if(trigger)trigger.addEventListener('click',()=>next(),{signal});
   if(pause)pause.addEventListener('click',()=>{if(!active())return;paused=!paused;if(paused)stop();else resume();state();},{signal});
-  window.BGSHoliday.replay(()=>{setVariant();if(!active())draw();});
   pref.addEventListener('change',()=>{stop();mode='ready';time=0;paused=false;state();draw();},{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else resume();},{signal});
   window.addEventListener('pageshow',resume,{signal});
