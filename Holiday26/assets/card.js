@@ -262,14 +262,14 @@ function cardController(stage,render,setVariant=()=>{}){
     const scene=cardScene(mode,time);render(scene);stage.dataset.phase=scene.phase;
   }
   function state(){
-    if(trigger){trigger.hidden=false;trigger.setAttribute('aria-disabled',String(mode==='reveal'));trigger.setAttribute('aria-label',mode==='still'?'Return to the BGS logo':'Reveal a holiday surprise from the BGS logo');}
-    if(prompt){prompt.hidden=mode==='reveal';const label=mode==='still'?' to return to the logo':pref.matches?' the logo for a still surprise, or choose Play animation below':' the logo for a surprise';
+    if(trigger){trigger.hidden=false;trigger.setAttribute('aria-disabled',String(mode==='reveal'));trigger.setAttribute('aria-label','Play the holiday surprise animation');}
+    if(prompt){prompt.hidden=mode==='reveal';const label=' the logo to play a surprise';
       // Keep the click/tap wording responsive without replacing the accessibility target.
       if(!prompt.querySelector('[data-instruction]'))prompt.innerHTML='<span class="desk">Click</span><span class="touch">Tap</span><span data-instruction></span>';
       prompt.querySelector('[data-instruction]').textContent=label;
     }
     if(picker)picker.disabled=mode==='reveal';
-    if(pause){pause.hidden=false;pause.textContent=active()?(paused?'Resume animation':'Pause animation'):'Play animation';}
+    if(pause){pause.hidden=!active();pause.textContent=paused?'Resume animation':'Pause animation';}
   }
   function stop(){cancelAnimationFrame(raf);raf=0;last=0;}
   function resume(){if(active()&&!paused&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);}
@@ -281,16 +281,15 @@ function cardController(stage,render,setVariant=()=>{}){
     if(time>=(mode==='intro'?1.98:6.75)){mode='ready';time=0;last=0;state();}
     draw();resume();
   }
-  function next(forceMotion=false){
+  function next(){
     if(mode==='reveal')return;
-    const wasStill=mode==='still';stop();paused=false;time=0;
-    mode=forceMotion?'reveal':wasStill?'ready':pref.matches?'still':'reveal';
-    if(status)status.textContent=wasStill&&!forceMotion?'BGS logo':window.BGSHoliday.name();
+    stop();paused=false;time=0;mode='reveal';
+    if(status)status.textContent=window.BGSHoliday.name();
     setVariant();state();draw();resume();
   }
   if(trigger)trigger.addEventListener('click',()=>next(),{signal});
-  if(pause)pause.addEventListener('click',()=>{if(!active()){next(true);return;}paused=!paused;if(paused)stop();else resume();state();},{signal});
-  window.BGSHoliday.replay(()=>{setVariant();if(mode==='still')next();else if(!active())draw();});
+  if(pause)pause.addEventListener('click',()=>{if(!active())return;paused=!paused;if(paused)stop();else resume();state();},{signal});
+  window.BGSHoliday.replay(()=>{setVariant();if(!active())draw();});
   pref.addEventListener('change',()=>{stop();mode='ready';time=0;paused=false;state();draw();},{signal});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else resume();},{signal});
   window.addEventListener('pageshow',resume,{signal});
